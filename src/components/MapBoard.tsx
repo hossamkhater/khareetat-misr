@@ -37,6 +37,8 @@ export interface MapBoardProps {
   activeDragVisual: ActiveDragVisual | null;
   /** True while dragging a tray piece (locks map pan/zoom) */
   isDraggingPiece: boolean;
+  /** Suppress amber neighbor highlights & labels (used for unspoiled Level 2 bonus quizzes) */
+  suppressNeighbors?: boolean;
   onSelectGovernorate: (id: string) => void;
   mapGroupRef: React.RefObject<SVGGElement | null>;
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -65,6 +67,7 @@ export function MapBoard({
   pulsingTargetId,
   activeDragVisual,
   isDraggingPiece,
+  suppressNeighbors = false,
   onSelectGovernorate,
   mapGroupRef,
   svgRef,
@@ -110,9 +113,10 @@ export function MapBoard({
   );
 
   const selectedGov = selectedId ? pack.governoratesById.get(selectedId) ?? null : null;
+  const showNeighbors = mode !== 'expert' && !suppressNeighbors;
   const neighborSet = useMemo(
-    () => new Set(selectedGov?.neighbors ?? []),
-    [selectedGov],
+    () => (showNeighbors ? new Set(selectedGov?.neighbors ?? []) : new Set<string>()),
+    [showNeighbors, selectedGov],
   );
 
   const isPlayMode = mode !== 'learn';
@@ -148,8 +152,8 @@ export function MapBoard({
           isPrimary: true,
         });
       }
-      // In Level 3 blank map, only reveal neighbor labels if already placed so blank map stays unspoiled
-      if (mode !== 'expert') {
+      // In Level 3 blank map or unspoiled Level 2 quiz, hide neighbor labels
+      if (showNeighbors) {
         for (const nId of selectedGov.neighbors) {
           const nGov = pack.governoratesById.get(nId);
           const nProj = projectedMap.byId.get(nId);
@@ -185,7 +189,16 @@ export function MapBoard({
     }
 
     return [];
-  }, [selectedGov, hoveredId, mode, placedIds, projectedMap.byId, pack.governoratesById, transform.scale]);
+  }, [
+    selectedGov,
+    showNeighbors,
+    hoveredId,
+    mode,
+    placedIds,
+    projectedMap.byId,
+    pack.governoratesById,
+    transform.scale,
+  ]);
 
   const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (isDraggingPiece) return;
@@ -239,7 +252,7 @@ export function MapBoard({
   const pulsingProj = pulsingTargetId ? projectedMap.byId.get(pulsingTargetId) : null;
 
   return (
-    <div className="relative flex-1 min-h-[380px] h-full w-full overflow-hidden rounded-3xl bg-gradient-to-b from-[#bae6fd] via-[#d8effd] to-[#e0f2fe] border border-sky-300/90 shadow-inner">
+    <div className="relative flex-1 min-h-[260px] sm:min-h-[320px] lg:min-h-[380px] h-full w-full overflow-hidden rounded-3xl bg-gradient-to-b from-[#bae6fd] via-[#d8effd] to-[#e0f2fe] border border-sky-300/90 shadow-inner">
       {/* Quick-Zoom Presets Overlay */}
       <div className="absolute top-3 start-3 z-10 flex flex-wrap items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-2 rounded-2xl border border-slate-200/90 shadow-sm">
         <Compass className="w-4 h-4 text-teal-700 ms-1 shrink-0" aria-hidden="true" />
@@ -309,10 +322,12 @@ export function MapBoard({
             <span className="w-3.5 h-3.5 rounded-sm bg-[#2563eb] border border-slate-900 inline-block" />
             المحافظة المختارة
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3.5 h-3.5 rounded-sm bg-[#f59e0b] border border-[#78350f] inline-block" />
-            المحافظات المجاورة ({selectedGov.neighbors.length})
-          </span>
+          {showNeighbors && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-sm bg-[#f59e0b] border border-[#78350f] inline-block" />
+              المحافظات المجاورة ({selectedGov.neighbors.length})
+            </span>
+          )}
         </div>
       )}
 

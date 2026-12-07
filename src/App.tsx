@@ -185,7 +185,7 @@ export default function App() {
     };
   }, []);
 
-  // Close stacked modals cleanly on Escape (topmost modal first)
+  // Close stacked layers cleanly on Escape (strictly one topmost layer per press)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -195,11 +195,13 @@ export default function App() {
         setProfileModalOpen(false);
       } else if (roundCompleted && mode !== 'learn') {
         setRoundCompleted(false);
+      } else if (mode !== 'learn' && activeFeedbackId !== null && !dragSession) {
+        setActiveFeedbackId(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [backupModalOpen, profileModalOpen, roundCompleted, mode]);
+  }, [backupModalOpen, profileModalOpen, roundCompleted, mode, activeFeedbackId, dragSession]);
 
   const commitStore = useCallback((next: ProgressStoreState) => {
     storeStateRef.current = next;
@@ -774,6 +776,27 @@ export default function App() {
   const activeFeedbackGov = activeFeedbackId ? pack.governoratesById.get(activeFeedbackId) ?? null : null;
   const activeRegionMeta = pack.manifest.regions.find((r) => r.id === playRegion);
 
+  const showDockedPostSnap =
+    mode !== 'learn' &&
+    activeFeedbackGov !== null &&
+    dragSession === null &&
+    !roundCompleted;
+
+  const activeFeedbackHasBonusQuiz =
+    mode === 'adventurer' &&
+    Boolean(
+      activeFeedbackGov?.knowledge_cards.find((c) => c.level_id === 'adventurer')
+        ?.neighbor_question,
+    );
+  const activeFeedbackQuizAnswered = activeFeedbackGov
+    ? Boolean(bonusAnswers[activeFeedbackGov.id])
+    : false;
+  const suppressLevel2Neighbors =
+    mode === 'adventurer' &&
+    showDockedPostSnap &&
+    activeFeedbackHasBonusQuiz &&
+    !activeFeedbackQuizAnswered;
+
   const totalWrongCount = Object.values(sessionWrongDrops).reduce((sum, n) => sum + n, 0);
   const bonusValues = Object.values(bonusAnswers);
   const bonusCorrectCount = bonusValues.filter((b) => b.isCorrect).length;
@@ -955,18 +978,34 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-h-0 max-w-[1440px] w-full mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-3.5">
-        {mode !== 'learn' && (
-          <PieceTray
-            pack={pack}
-            projectedMap={projectedMap}
-            levelId={mode}
-            pieces={unplacedPieces}
-            totalCount={roundOrder.length}
-            placedCount={placedIds.size}
-            activeDraggedId={dragSession?.govId ?? null}
-            onStartDrag={handleStartDrag}
-          />
-        )}
+        {mode !== 'learn' &&
+          (showDockedPostSnap && activeFeedbackGov ? (
+            <PostSnapCard
+              key={`${activeProfile.id}:${activeFeedbackGov.id}`}
+              pack={pack}
+              governorate={activeFeedbackGov}
+              levelId={mode}
+              activeVoiceUrl={audioState.activeVoiceUrl}
+              bonusSelectedOptionId={bonusAnswers[activeFeedbackGov.id]?.optionId}
+              isBonusAlreadySolved={activePackProgress.bonusQuizSolvedIds.includes(
+                activeFeedbackGov.id,
+              )}
+              onAnswerBonus={handleBonusAnswer}
+              onPlayVoice={handlePlayVoice}
+              onClose={() => setActiveFeedbackId(null)}
+            />
+          ) : (
+            <PieceTray
+              pack={pack}
+              projectedMap={projectedMap}
+              levelId={mode}
+              pieces={unplacedPieces}
+              totalCount={roundOrder.length}
+              placedCount={placedIds.size}
+              activeDraggedId={dragSession?.govId ?? null}
+              onStartDrag={handleStartDrag}
+            />
+          ))}
 
         <div className="flex-1 min-h-0 flex flex-col gap-2.5">
           {/* Level 3 Reverse Challenge Clue + Optional Timer Bar */}
@@ -1043,25 +1082,13 @@ export default function App() {
                 : null
             }
             isDraggingPiece={dragSession !== null}
+            suppressNeighbors={suppressLevel2Neighbors}
             onSelectGovernorate={handleSelectGovernorateOnMap}
             mapGroupRef={mapGroupRef}
             svgRef={svgRef}
             onTransformChange={setMapTransform}
           >
             <HintToast toast={toast} onDismiss={() => setToast(null)} />
-
-            {mode !== 'learn' && activeFeedbackGov && !dragSession && (
-              <PostSnapCard
-                pack={pack}
-                governorate={activeFeedbackGov}
-                levelId={mode}
-                activeVoiceUrl={audioState.activeVoiceUrl}
-                bonusSelectedOptionId={bonusAnswers[activeFeedbackGov.id]?.optionId}
-                onAnswerBonus={handleBonusAnswer}
-                onPlayVoice={handlePlayVoice}
-                onClose={() => setActiveFeedbackId(null)}
-              />
-            )}
           </MapBoard>
         </div>
 

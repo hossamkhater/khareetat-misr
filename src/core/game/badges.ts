@@ -110,14 +110,23 @@ export function evaluateBadges(
   return ordered;
 }
 
+export const STAR_REWARDS = {
+  explorerGov: 1,
+  adventurerGov: 2,
+  expertGov: 3,
+  bonusQuiz: 2,
+  badge: 5,
+} as const;
+
 /**
  * Deterministic star formula — guarantees zero farming and zero merge drift.
  */
 export function computeStars(progress: PackProgress): number {
-  const explorerPts = new Set(progress.completedByLevel.explorer).size * 1;
-  const adventurerPts = new Set(progress.completedByLevel.adventurer).size * 2;
-  const expertPts = new Set(progress.completedByLevel.expert).size * 3;
-  const quizPts = new Set(progress.bonusQuizSolvedIds).size * 2;
-  const badgePts = new Set(progress.badges).size * 5;
+  const explorerPts = new Set(progress.completedByLevel.explorer).size * STAR_REWARDS.explorerGov;
+  const adventurerPts =
+    new Set(progress.completedByLevel.adventurer).size * STAR_REWARDS.adventurerGov;
+  const expertPts = new Set(progress.completedByLevel.expert).size * STAR_REWARDS.expertGov;
+  const quizPts = new Set(progress.bonusQuizSolvedIds).size * STAR_REWARDS.bonusQuiz;
+  const badgePts = new Set(progress.badges).size * STAR_REWARDS.badge;
   return explorerPts + adventurerPts + expertPts + quizPts + badgePts;
 }
