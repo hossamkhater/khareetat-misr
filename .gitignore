@@ -1,0 +1,29 @@
+# Dependencies & Build Output
+node_modules/
+dist/
+.vercel/
+*.tsbuildinfo
+
+# Python GIS Pipeline Environment (offline asset generation only; never needed on Vercel)
+.venv/
+__pycache__/
+*.pyc
+
+# Raw GIS Downloads, Previews & Temp Archives
+scripts/.tmp-raw/
+scripts/preview/
+*.zip
+*.tar.gz
+
+# Environment Secrets & Local Artifacts
+.env
+.env.local
+.env.*.local
+*.local
+*.log
+verify-*.png
+phase*-*.png
+
+# OS Metadata
+.DS_Store
+Thumbs.db

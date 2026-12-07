@@ -1,0 +1,104 @@
+{
+  "id": "egypt",
+  "title_ar": "خريطة مصر التفاعلية",
+  "subtitle_ar": "اكتشف محافظات مصر السبعة والعشرين",
+  "version": "1.0.0",
+  "projection": {
+    "type": "mercator"
+  },
+  "regions": [
+    {
+      "id": "delta",
+      "name_ar": "إقليم الدلتا",
+      "color": "#16a34a",
+      "soft_color": "#bbf7d0",
+      "accent_color": "#15803d",
+      "badge_id": "badge_delta",
+      "badge_title_ar": "خبير الدلتا",
+      "badge_name_ar": "خبير الدلتا",
+      "badge_description_ar": "أتممت جميع محافظات إقليم الدلتا الثماني بنجاح"
+    },
+    {
+      "id": "canal_sinai",
+      "name_ar": "إقليم القناة وسيناء",
+      "color": "#0284c7",
+      "soft_color": "#bae6fd",
+      "accent_color": "#0369a1",
+      "badge_id": "badge_canal_sinai",
+      "badge_title_ar": "حارس القناة وسيناء",
+      "badge_name_ar": "بطل القناة وسيناء",
+      "badge_description_ar": "أتممت محافظات قناة السويس وسيناء الخمس"
+    },
+    {
+      "id": "greater_cairo",
+      "name_ar": "إقليم القاهرة الكبرى والفيوم",
+      "color": "#d97706",
+      "soft_color": "#fde68a",
+      "accent_color": "#b45309",
+      "badge_id": "badge_greater_cairo",
+      "badge_title_ar": "نجم القاهرة والفيوم",
+      "badge_name_ar": "نجم قلب مصر",
+      "badge_description_ar": "أتممت القاهرة الكبرى والفيوم بنجاح"
+    },
+    {
+      "id": "upper_egypt",
+      "name_ar": "إقليم الصعيد",
+      "color": "#dc2626",
+      "soft_color": "#fecaca",
+      "accent_color": "#b91c1c",
+      "badge_id": "badge_upper_egypt",
+      "badge_title_ar": "بطل الصعيد",
+      "badge_name_ar": "بطل الصعيد",
+      "badge_description_ar": "أتممت جميع محافظات الصعيد السبع على ضفاف النيل"
+    },
+    {
+      "id": "frontier",
+      "name_ar": "المحافظات الحدودية",
+      "color": "#7c3aed",
+      "soft_color": "#ddd6fe",
+      "accent_color": "#6d28d9",
+      "badge_id": "badge_frontier",
+      "badge_title_ar": "حارس الحدود",
+      "badge_name_ar": "حارس الحدود",
+      "badge_description_ar": "أتممت محافظات مصر الحدودية الكبرى الثلاث"
+    }
+  ],
+  "quick_zoom_presets": [
+    {
+      "id": "all",
+      "label_ar": "كل مصر"
+    },
+    {
+      "id": "delta_canal",
+      "label_ar": "تكبير الدلتا والقناة",
+      "bounds": [
+        [29.3, 29.7],
+        [33.1, 31.7]
+      ]
+    },
+    {
+      "id": "upper_egypt",
+      "label_ar": "تكبير الصعيد",
+      "bounds": [
+        [30.2, 23.8],
+        [33.8, 29.4]
+      ]
+    }
+  ],
+  "audio": {
+    "sfx": {
+      "snap": "audio/sfx/snap.mp3",
+      "wrong": "audio/sfx/wrong.mp3",
+      "win": "audio/sfx/win.mp3",
+      "hint": "audio/sfx/hint.mp3",
+      "click": "audio/sfx/click.mp3",
+      "retry": "audio/sfx/retry.mp3"
+    },
+    "praise": [
+      "audio/sfx/praise-1.mp3",
+      "audio/sfx/praise-2.mp3",
+      "audio/sfx/praise-3.mp3",
+      "audio/sfx/praise-4.mp3"
+    ]
+  }
+}
