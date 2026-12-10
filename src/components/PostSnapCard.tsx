@@ -69,7 +69,7 @@ export function PostSnapCard({
     <aside
       aria-label={`معلومات محافظة ${governorate.name_ar}`}
       data-post-snap-card={governorate.id}
-      className="lg:w-[320px] xl:w-[340px] shrink-0 h-auto lg:h-full max-h-[42dvh] lg:max-h-full order-2 lg:order-none rounded-3xl bg-white border border-teal-200 shadow-sm flex flex-col overflow-hidden"
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[60dvh] rounded-t-3xl border-t border-teal-200 bg-white shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:w-[320px] xl:w-[340px] lg:shrink-0 lg:h-full lg:max-h-full lg:rounded-3xl lg:border lg:shadow-sm"
     >
       {/* Pinned Header */}
       <div className="shrink-0 p-3 sm:p-3.5 pb-2.5 border-b border-slate-100 flex items-start gap-2.5 bg-slate-50/60">
@@ -278,7 +278,7 @@ export function PostSnapCard({
       </div>
 
       {/* Pinned Bottom Footer (always visible in 1 click without scrolling) */}
-      <div className="shrink-0 p-3 border-t border-slate-100 bg-slate-50/80">
+      <div className="shrink-0 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3 border-t border-slate-100 bg-slate-50/80">
         <button
           type="button"
           data-post-snap-continue="true"

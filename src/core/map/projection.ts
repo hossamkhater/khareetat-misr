@@ -8,6 +8,7 @@ import {
 import { merge } from 'topojson-client';
 import { topology } from 'topojson-server';
 import type { LoadedPack, MapFeature } from '../content/packLoader';
+import type { RegionId } from '../../types/schema';
 
 export const MAP_VIEWBOX = {
   width: 900,
@@ -308,6 +309,53 @@ export function computePresetTransform(
   const cy = (pTL[1] + pBR[1]) * 0.5;
   const tx = width * 0.5 - scale * cx;
   const ty = height * 0.5 - scale * cy;
+  return { tx, ty, scale };
+}
+
+/**
+ * Computes a padded MapTransform framing all governorates of a region cleanly away from
+ * the mobile bottom-start zoom stack.
+ */
+export function computeRegionFitTransform(
+  regionId: RegionId,
+  pack: LoadedPack,
+  projectedMap: ProjectedMap,
+  options?: { maxScale?: number; paddingPx?: number },
+): MapTransform {
+  const maxScale = options?.maxScale ?? 3.3;
+  const paddingPx = options?.paddingPx ?? 115;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const gov of pack.dataset.governorates) {
+    if (gov.region !== regionId) continue;
+    const proj = projectedMap.byId.get(gov.id);
+    if (!proj) continue;
+    const [[x0, y0], [x1, y1]] = proj.bounds;
+    if (x0 < minX) minX = x0;
+    if (y0 < minY) minY = y0;
+    if (x1 > maxX) maxX = x1;
+    if (y1 > maxY) maxY = y1;
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {
+    return { tx: 0, ty: 0, scale: 1 };
+  }
+
+  const { width, height } = MAP_VIEWBOX;
+  const dx = Math.max(12, maxX - minX);
+  const dy = Math.max(12, maxY - minY);
+  const rawScale = Math.min((width - paddingPx * 2) / dx, (height - paddingPx * 2) / dy);
+  const scale = Math.max(1, Math.min(maxScale, rawScale));
+
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const targetCenterY = scale > 1.25 ? height * 0.40 : height * 0.5;
+  const tx = width * 0.5 - scale * cx;
+  const ty = targetCenterY - scale * cy;
   return { tx, ty, scale };
 }
 

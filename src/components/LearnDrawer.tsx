@@ -20,8 +20,15 @@ export interface LearnDrawerProps {
   activeVoiceUrl: string | null;
   onPlayVoice: (relativeAudioPath: string) => void;
   onSelectNeighbor: (neighborId: string) => void;
+  onChangeAgeGroup?: (age: AgeGroup) => void;
   onClose: () => void;
 }
+
+const MOBILE_AGE_GROUPS: { id: AgeGroup; label: string }[] = [
+  { id: '7-9', label: '7–9 سنوات' },
+  { id: '10-12', label: '10–12 سنة' },
+  { id: '13-14', label: '13–14 سنة' },
+];
 
 function formatArabicNumber(n: number): string {
   return new Intl.NumberFormat('ar-EG').format(n);
@@ -34,6 +41,7 @@ export function LearnDrawer({
   activeVoiceUrl,
   onPlayVoice,
   onSelectNeighbor,
+  onChangeAgeGroup,
   onClose,
 }: LearnDrawerProps) {
   const [sheetExpanded, setSheetExpanded] = useState(false);
@@ -275,18 +283,19 @@ export function LearnDrawer({
         {content}
       </aside>
 
-      {/* Tablet / Mobile Swipe-Friendly Bottom Sheet */}
+      {/* Tablet / Mobile Swipe-Friendly Bottom Sheet (max 60dvh, upper map visible) */}
       <section
         aria-label={`معلومات محافظة ${governorate.name_ar}`}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white rounded-t-3xl border-t border-slate-200 shadow-[0_-10px_30px_rgba(15,23,42,0.14)] transition-[max-height] duration-300 flex flex-col ${
-          sheetExpanded ? 'max-h-[78dvh]' : 'max-h-[42dvh]'
+        data-learn-bottom-sheet="true"
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white rounded-t-3xl border-t border-slate-200 shadow-[0_-10px_30px_rgba(15,23,42,0.14)] transition-[max-height] duration-200 flex flex-col overflow-hidden ${
+          sheetExpanded ? 'max-h-[60dvh]' : 'max-h-[46dvh]'
         }`}
       >
         <div
           onPointerDown={handleTouchStart}
           onPointerUp={handleTouchEnd}
           onClick={() => setSheetExpanded((v) => !v)}
-          className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 cursor-pointer touch-pan-y shrink-0"
+          className="flex items-center justify-between px-4 py-2 border-b border-slate-100 cursor-pointer touch-pan-y shrink-0"
         >
           <span className="text-xs font-bold text-slate-400">
             {sheetExpanded ? 'اسحب للأسفل للتصغير' : 'اسحب للأعلى للمزيد'}
@@ -307,7 +316,38 @@ export function LearnDrawer({
           </span>
         </div>
 
-        <div className="p-4 pb-6 overflow-y-auto">{content}</div>
+        <div className="flex-1 min-h-0 p-4 overflow-y-auto space-y-3">
+          {onChangeAgeGroup && (
+            <div className="flex items-center gap-1 bg-amber-50 border border-amber-200/80 p-1 rounded-xl w-fit">
+              {MOBILE_AGE_GROUPS.map((grp) => (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => onChangeAgeGroup(grp.id)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    ageGroup === grp.id
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-amber-900 hover:bg-amber-100'
+                  }`}
+                >
+                  {grp.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {content}
+        </div>
+
+        <div className="shrink-0 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/80">
+          <button
+            type="button"
+            data-learn-sheet-close="true"
+            onClick={onClose}
+            className="w-full py-2 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm cursor-pointer"
+          >
+            متابعة الاستكشاف
+          </button>
+        </div>
       </section>
     </>
   );

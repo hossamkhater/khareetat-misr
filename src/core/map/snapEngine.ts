@@ -1,7 +1,7 @@
 import type { LevelId } from '../../types/schema';
 import { isPointInProjectedPolygons, type ProjectedGovernorate } from './projection';
 
-export const TOUCH_DRAG_OFFSET_Y_PX = -45;
+export const TOUCH_DRAG_OFFSET_Y_PX = -48;
 export const SNAP_RADIUS_SCREEN_PX = 42;
 export const SMALL_BBOX_TRIGGER_PX = 48;
 

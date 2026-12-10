@@ -4,6 +4,7 @@ import type { LoadedPack } from '../core/content/packLoader';
 import { getPlacedJewelFill, MAP_COLORS } from '../core/map/mapPalette';
 import {
   computePresetTransform,
+  computeRegionFitTransform,
   MAP_VIEWBOX,
   resolveLabelCollisions,
   type LabelCandidate,
@@ -11,6 +12,7 @@ import {
   type ProjectedMap,
 } from '../core/map/projection';
 import { ZoomController } from '../core/map/zoomController';
+import { formatShortRegionName } from './LevelSelector';
 import type { GameMode, RegionId } from '../types/schema';
 
 export interface ActiveDragVisual {
@@ -106,6 +108,19 @@ export function MapBoard({
       zoomCtrlRef.current = null;
     };
   }, [svgRef, onTransformChange]);
+
+  // Level 1 Auto-Zoom on < lg ONLY when entering Level 1 or switching active region (never on drag/drop)
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
+    const ctrl = zoomCtrlRef.current;
+    if (!ctrl) return;
+    if (mode === 'explorer') {
+      const fit = computeRegionFitTransform(playRegion, pack, projectedMap);
+      ctrl.animateTo(fit, 180);
+    } else {
+      ctrl.animateTo({ tx: 0, ty: 0, scale: 1 }, 180);
+    }
+  }, [mode, playRegion, pack, projectedMap]);
 
   const regionById = useMemo(
     () => new Map(pack.manifest.regions.map((r) => [r.id, r])),
@@ -252,31 +267,48 @@ export function MapBoard({
   const pulsingProj = pulsingTargetId ? projectedMap.byId.get(pulsingTargetId) : null;
 
   return (
-    <div className="relative flex-1 min-h-[260px] sm:min-h-[320px] lg:min-h-[380px] h-full w-full overflow-hidden rounded-3xl bg-gradient-to-b from-[#bae6fd] via-[#d8effd] to-[#e0f2fe] border border-sky-300/90 shadow-inner">
-      {/* Quick-Zoom Presets Overlay */}
-      <div className="absolute top-3 start-3 z-10 flex flex-wrap items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-2 rounded-2xl border border-slate-200/90 shadow-sm">
-        <Compass className="w-4 h-4 text-teal-700 ms-1 shrink-0" aria-hidden="true" />
+    <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden rounded-2xl lg:rounded-3xl bg-gradient-to-b from-[#bae6fd] via-[#d8effd] to-[#e0f2fe] border border-sky-300/90 shadow-inner">
+      {/* Quick-Zoom Presets Overlay (hidden on < lg in Level 1 since Level 1 auto-zooms region) */}
+      <div
+        data-quick-zoom-bar="true"
+        className={`${
+          mode === 'explorer' ? 'hidden lg:flex' : 'flex'
+        } absolute top-2 end-2 lg:top-3 lg:start-3 lg:end-auto z-10 flex-wrap items-center gap-1 lg:gap-1.5 bg-white/90 backdrop-blur-sm px-2 lg:px-2.5 py-1.5 lg:py-2 rounded-2xl border border-slate-200/90 shadow-sm max-w-[calc(100%-16px)]`}
+      >
+        <Compass className="hidden lg:block w-4 h-4 text-teal-700 ms-1 shrink-0" aria-hidden="true" />
         {pack.manifest.quick_zoom_presets.map((preset) => {
           const isActive = activePresetId === preset.id && (preset.id !== 'all' || transform.scale < 1.15);
+          const mobileLabel =
+            preset.id === 'all'
+              ? 'مصر'
+              : preset.id === 'delta_canal'
+                ? 'الدلتا'
+                : preset.id === 'upper_egypt'
+                  ? 'الصعيد'
+                  : formatShortRegionName(preset.label_ar);
           return (
             <button
               key={preset.id}
               type="button"
               onClick={() => handlePresetClick(preset.id, preset.bounds)}
-              className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-xl text-[13px] lg:text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                 isActive
                   ? 'bg-teal-700 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-800'
               }`}
             >
-              {preset.label_ar}
+              <span className="lg:hidden">{mobileLabel}</span>
+              <span className="hidden lg:inline">{preset.label_ar}</span>
             </button>
           );
         })}
       </div>
 
       {/* Zoom +/-/Reset Controls */}
-      <div className="absolute top-3 end-3 z-10 flex flex-col gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/90 shadow-sm">
+      <div
+        data-zoom-controls="true"
+        className="absolute bottom-2 start-2 lg:top-3 lg:bottom-auto lg:end-3 lg:start-auto z-10 flex flex-col gap-1 lg:gap-1.5 bg-white/85 lg:bg-white/90 backdrop-blur-sm p-1 lg:p-1.5 rounded-2xl border border-slate-200/90 shadow-sm"
+      >
         <button
           type="button"
           onClick={() => {
@@ -285,7 +317,7 @@ export function MapBoard({
           }}
           aria-label="تكبير الخريطة"
           title="تكبير"
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
+          className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center bg-slate-50/90 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -297,7 +329,7 @@ export function MapBoard({
           }}
           aria-label="تصغير الخريطة"
           title="تصغير"
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
+          className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center bg-slate-50/90 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -309,15 +341,15 @@ export function MapBoard({
           }}
           aria-label="إعادة ضبط العرض"
           title="إعادة ضبط العرض"
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
+          className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center bg-slate-50/90 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/70 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Legend Pill */}
+      {/* Legend Pill (Desktop lg+ only so mobile/tablet bottom-start zoom stack stays uncluttered) */}
       {selectedGov && mode !== 'expert' && (
-        <div className="absolute bottom-3 start-3 z-10 hidden sm:flex items-center gap-3 bg-white/95 backdrop-blur-sm px-3.5 py-2 rounded-2xl border border-slate-300 shadow-sm text-xs font-extrabold text-slate-800 pointer-events-none">
+        <div className="absolute bottom-3 start-3 z-10 hidden lg:flex items-center gap-3 bg-white/95 backdrop-blur-sm px-3.5 py-2 rounded-2xl border border-slate-300 shadow-sm text-xs font-extrabold text-slate-800 pointer-events-none">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-sm bg-[#2563eb] border border-slate-900 inline-block" />
             المحافظة المختارة

@@ -21,7 +21,11 @@ import { BackupModal } from './components/BackupModal';
 import { CompletionModal } from './components/CompletionModal';
 import { HintToast, type ToastMessage } from './components/HintToast';
 import { LearnDrawer } from './components/LearnDrawer';
-import { LevelSelector } from './components/LevelSelector';
+import {
+  ExplorerRegionStrip,
+  formatShortRegionName,
+  LevelSelector,
+} from './components/LevelSelector';
 import { MagnifierLens } from './components/MagnifierLens';
 import { MapBoard } from './components/MapBoard';
 import { PieceTray } from './components/PieceTray';
@@ -197,11 +201,21 @@ export default function App() {
         setRoundCompleted(false);
       } else if (mode !== 'learn' && activeFeedbackId !== null && !dragSession) {
         setActiveFeedbackId(null);
+      } else if (mode === 'learn' && learnSelectedId !== null) {
+        setLearnSelectedId(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [backupModalOpen, profileModalOpen, roundCompleted, mode, activeFeedbackId, dragSession]);
+  }, [
+    backupModalOpen,
+    profileModalOpen,
+    roundCompleted,
+    mode,
+    activeFeedbackId,
+    dragSession,
+    learnSelectedId,
+  ]);
 
   const commitStore = useCallback((next: ProgressStoreState) => {
     storeStateRef.current = next;
@@ -616,11 +630,20 @@ export default function App() {
 
     const onUp = (e: PointerEvent) => handleDrop(e, false);
     const onCancel = (e: PointerEvent) => handleDrop(e, true);
+    const preventTouchHijack = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
 
+    if (dragSession.pointerType !== 'mouse') {
+      window.addEventListener('touchmove', preventTouchHijack, { passive: false });
+    }
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     return () => {
+      if (dragSession.pointerType !== 'mouse') {
+        window.removeEventListener('touchmove', preventTouchHijack);
+      }
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
@@ -816,7 +839,7 @@ export default function App() {
         : null;
 
   return (
-    <div className="h-dvh flex flex-col bg-[#fdfbf7] text-slate-900 overflow-hidden select-none">
+    <div className="h-screen [height:100dvh] flex flex-col bg-[#fdfbf7] text-slate-900 overflow-hidden select-none">
       {/* Storage Fallback Warning Banner (if browser blocks localStorage) */}
       {storageWarning && (
         <div
@@ -829,41 +852,38 @@ export default function App() {
       )}
 
       {/* Top Bar */}
-      <header className="shrink-0 bg-white border-b border-slate-200/90 px-3 sm:px-4 py-2.5 shadow-2xs z-20">
-        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5 max-w-full min-w-0">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-xs shrink-0">
-                <MapIcon className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-extrabold text-teal-950 leading-tight">
-                  {pack.manifest.title_ar}
-                </h1>
-                <p className="text-[11px] font-semibold text-slate-500 hidden xl:block">
-                  {pack.manifest.subtitle_ar}
-                </p>
-              </div>
+      <header className="shrink-0 bg-white border-b border-slate-200/90 px-2.5 sm:px-4 py-1.5 lg:py-2.5 shadow-2xs z-20">
+        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          {/* Row 1 Start: Brand Icon + Title */}
+          <div className="order-1 flex items-center gap-2 shrink-0 max-h-[44px] lg:max-h-none">
+            <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl lg:rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-xs shrink-0">
+              <MapIcon className="w-4 h-4 lg:w-5 lg:h-5" />
             </div>
-
-            <LevelSelector
-              pack={pack}
-              mode={mode}
-              selectedRegion={playRegion}
-              packProgress={activePackProgress}
-              onChangeMode={handleChangeMode}
-              onChangeRegion={handleChangeRegion}
-            />
+            <div>
+              <h1 className="text-sm sm:text-base lg:text-lg font-extrabold text-teal-950 leading-tight whitespace-nowrap">
+                <span className="sm:hidden">خريطة مصر</span>
+                <span className="hidden sm:inline">{pack.manifest.title_ar}</span>
+              </h1>
+              <p className="text-[11px] font-semibold text-slate-500 hidden xl:block">
+                {pack.manifest.subtitle_ar}
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
+          {/* Row 2 on < lg / Inline center on lg+: Mode & Level Switcher */}
+          <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:min-w-0">
+            <LevelSelector mode={mode} onChangeMode={handleChangeMode} />
+          </div>
+
+          {/* Row 1 End: Desktop Age Switcher + Mobile Offline Badge + Profile Pill + Mute */}
+          <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0 max-h-[44px] lg:max-h-none">
             {mode === 'learn' && (
               <div
-                className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 p-1 rounded-2xl"
+                className="hidden lg:inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 p-1 rounded-2xl"
                 role="group"
                 aria-label="الفئة العمرية"
               >
-                <GraduationCap className="w-4 h-4 text-amber-700 ms-1 hidden sm:block" aria-hidden="true" />
+                <GraduationCap className="w-4 h-4 text-amber-700 ms-1" aria-hidden="true" />
                 {AGE_GROUPS.map((grp) => (
                   <button
                     key={grp.id}
@@ -881,16 +901,33 @@ export default function App() {
               </div>
             )}
 
-            {/* Single Compact Child Profile Pill (opens ProfileManager + Backup) */}
+            {/* Mobile/Portrait-Tablet Offline Badge in Header (keeps map bottom uncluttered on < lg) */}
+            {!isOnline && (
+              <span
+                role="status"
+                data-offline-pill="true"
+                aria-label="يعمل بدون إنترنت"
+                title="يعمل بدون إنترنت"
+                className="lg:hidden inline-flex items-center justify-center gap-1 min-w-[32px] h-8 px-1.5 sm:px-2 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold shrink-0"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                <span className="sr-only md:not-sr-only">يعمل بدون إنترنت</span>
+              </span>
+            )}
+
+            {/* Compact Child Profile Pill (hides verbose name on < sm so stars/mastery never clip) */}
             <button
               type="button"
               data-profile-pill="true"
               onClick={() => setProfileModalOpen(true)}
               aria-label={`ملف الطفل ${activeProfile.name}`}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-100 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-extrabold text-slate-800 transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 lg:gap-1.5 min-h-[38px] lg:min-h-0 px-2 lg:px-2.5 py-1 lg:py-1.5 rounded-xl lg:rounded-2xl bg-slate-100 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-extrabold text-slate-800 transition-colors cursor-pointer shrink-0"
             >
               <span className="text-base leading-none">{activeProfile.avatar}</span>
-              <span className="max-w-[96px] sm:max-w-[130px] truncate">{activeProfile.name}</span>
+              <span className="hidden sm:inline max-w-[110px] lg:max-w-[130px] truncate">
+                {activeProfile.name}
+              </span>
               <span
                 data-header-stars="true"
                 className="inline-flex items-center gap-0.5 text-amber-700 bg-amber-100/90 px-1.5 py-0.5 rounded-lg"
@@ -911,7 +948,7 @@ export default function App() {
               type="button"
               onClick={() => soundManager.toggleMuted()}
               aria-label={audioState.muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-2xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 px-2 lg:px-2.5 py-1.5 lg:py-2 rounded-xl lg:rounded-2xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
                 audioState.muted
                   ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                   : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -930,54 +967,68 @@ export default function App() {
               )}
             </button>
           </div>
-        </div>
 
-        {/* Learn Mode 5-Region Filter Bar */}
-        {mode === 'learn' && (
-          <div className="max-w-[1440px] mx-auto mt-2 flex flex-wrap items-center gap-1.5 pb-0.5">
-            <button
-              type="button"
-              onClick={() => setActiveRegionFilter('all')}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-colors cursor-pointer ${
-                activeRegionFilter === 'all'
-                  ? 'bg-slate-800 text-white border-slate-800'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              كل مصر ({totalGovs})
-            </button>
-            {pack.manifest.regions.map((region) => {
-              const isActive = activeRegionFilter === region.id;
-              return (
-                <button
-                  key={region.id}
-                  type="button"
-                  onClick={() => setActiveRegionFilter(region.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-colors cursor-pointer ${
-                    isActive
-                      ? 'text-white shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                  }`}
-                  style={
-                    isActive
-                      ? { backgroundColor: region.color, borderColor: region.color }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: isActive ? '#ffffff' : region.color }}
-                  />
-                  <span>{region.name_ar}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+          {/* Row 3 Context Strip: Learn Mode regions OR Level 1 regions with remaining count (omitted in Level 2/3) */}
+          {mode === 'learn' && (
+            <div className="order-4 w-full flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveRegionFilter('all')}
+                className={`min-h-[36px] lg:min-h-0 px-2.5 lg:px-3 py-1 rounded-full text-[13px] lg:text-xs font-bold shrink-0 whitespace-nowrap border transition-colors cursor-pointer ${
+                  activeRegionFilter === 'all'
+                    ? 'bg-slate-800 text-white border-slate-800'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <span className="lg:hidden">كل مصر</span>
+                <span className="hidden lg:inline">كل مصر ({totalGovs})</span>
+              </button>
+              {pack.manifest.regions.map((region) => {
+                const isActive = activeRegionFilter === region.id;
+                return (
+                  <button
+                    key={region.id}
+                    type="button"
+                    onClick={() => setActiveRegionFilter(region.id)}
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] lg:min-h-0 px-2.5 lg:px-3 py-1 rounded-full text-[13px] lg:text-xs font-bold shrink-0 whitespace-nowrap border transition-colors cursor-pointer ${
+                      isActive
+                        ? 'text-white shadow-xs'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                    style={
+                      isActive
+                        ? { backgroundColor: region.color, borderColor: region.color }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: isActive ? '#ffffff' : region.color }}
+                    />
+                    <span className="lg:hidden">{formatShortRegionName(region.name_ar)}</span>
+                    <span className="hidden lg:inline">{region.name_ar}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {mode === 'explorer' && (
+            <div className="order-4 w-full">
+              <ExplorerRegionStrip
+                pack={pack}
+                selectedRegion={playRegion}
+                packProgress={activePackProgress}
+                placedIds={placedIds}
+                onChangeRegion={handleChangeRegion}
+              />
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-h-0 max-w-[1440px] w-full mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-3.5">
+      <main className="flex-1 min-h-0 max-w-[1440px] w-full mx-auto p-2 sm:p-3 lg:p-4 flex flex-col lg:flex-row gap-2 lg:gap-3.5">
         {mode !== 'learn' &&
           (showDockedPostSnap && activeFeedbackGov ? (
             <PostSnapCard
@@ -1007,30 +1058,30 @@ export default function App() {
             />
           ))}
 
-        <div className="flex-1 min-h-0 flex flex-col gap-2.5">
-          {/* Level 3 Reverse Challenge Clue + Optional Timer Bar */}
+        <div className="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5">
+          {/* Level 3 Reverse Challenge Clue + Compact Timer Bar */}
           {mode === 'expert' && currentExpertTargetGov && currentExpertCard && (
             <div
               data-expert-clue-bar="true"
-              className="shrink-0 rounded-2xl bg-gradient-to-l from-indigo-50 via-white to-amber-50 border border-indigo-200 px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5"
+              className="shrink-0 rounded-2xl bg-gradient-to-l from-indigo-50 via-white to-amber-50 border border-indigo-200 px-2.5 py-1.5 lg:px-4 lg:py-2.5 shadow-2xs flex items-center justify-between gap-2"
             >
-              <div className="flex items-start gap-2.5 flex-1 min-w-[220px]">
-                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-xl bg-indigo-700 text-white text-[11px] lg:text-xs font-extrabold">
+                  <Sparkles className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                   <span>
-                    المهمة {Math.min(expertIndex + 1, roundOrder.length)} / {roundOrder.length}
+                    {Math.min(expertIndex + 1, roundOrder.length)}/{roundOrder.length}
                   </span>
                 </span>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">
+                <p className="text-[13px] lg:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 lg:line-clamp-none">
                   {currentExpertCard.clue}
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 {timerVisible && (
                   <span
                     data-expert-timer="true"
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700"
+                    className="inline-flex items-center gap-1 px-2 py-1 lg:px-3 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700"
                     dir="ltr"
                   >
                     <Clock className="w-3.5 h-3.5 text-indigo-600" />
@@ -1055,7 +1106,7 @@ export default function App() {
                     setTimerVisible((v) => !v);
                   }}
                   aria-label={timerVisible ? 'إخفاء المؤقت' : 'إظهار المؤقت'}
-                  className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="hidden sm:inline-flex p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   {timerVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -1088,7 +1139,11 @@ export default function App() {
             svgRef={svgRef}
             onTransformChange={setMapTransform}
           >
-            <HintToast toast={toast} onDismiss={() => setToast(null)} />
+            <HintToast
+              toast={toast}
+              onDismiss={() => setToast(null)}
+              hasTopPresetsMobile={mode !== 'explorer'}
+            />
           </MapBoard>
         </div>
 
@@ -1100,6 +1155,7 @@ export default function App() {
             activeVoiceUrl={audioState.activeVoiceUrl}
             onPlayVoice={handlePlayVoice}
             onSelectNeighbor={handleSelectNeighborInLearn}
+            onChangeAgeGroup={setAgeGroup}
             onClose={() => setLearnSelectedId(null)}
           />
         )}
@@ -1202,13 +1258,13 @@ export default function App() {
         />
       )}
 
-      {/* Floating Bottom-Corner Offline Status & Prompted SW Update Pills */}
-      <div className="fixed bottom-2.5 end-2.5 z-30 flex flex-col items-end gap-1.5 pointer-events-none">
-        {needRefresh && (
+      {/* Prompted SW Update Toast (top-end on < lg so bottom tray & zoom stay clear; bottom-end on lg+) */}
+      {needRefresh && (
+        <div className="fixed top-14 end-2 lg:top-auto lg:bottom-11 lg:end-2.5 z-40 pointer-events-auto">
           <div
             role="status"
             data-pwa-update-pill="true"
-            className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-teal-900 text-white px-3 py-2 text-xs font-extrabold shadow-lg border border-teal-700"
+            className="flex items-center gap-2 rounded-2xl bg-teal-900 text-white px-3 py-2 text-xs font-extrabold shadow-lg border border-teal-700"
           >
             <span>يتوفر إصدار جديد —</span>
             <button
@@ -1229,9 +1285,12 @@ export default function App() {
               ×
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {(!isOnline || offlineReady || hasSwController) && (
+      {/* Desktop lg+ Floating Bottom-Corner Offline Status Pill (< lg shows compact header badge instead) */}
+      {(!isOnline || offlineReady || hasSwController) && (
+        <div className="hidden lg:flex fixed bottom-2.5 end-2.5 z-30 pointer-events-none">
           <div
             role="status"
             data-offline-pill="true"
@@ -1248,8 +1307,8 @@ export default function App() {
             )}
             <span>يعمل بدون إنترنت</span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
